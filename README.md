@@ -1,2 +1,2 @@
 # youtube-thumbnail-grabber
-website that grabs the thumbnail off of a youtube video
+### Very simple website that takes the thumbnail off of a website.
