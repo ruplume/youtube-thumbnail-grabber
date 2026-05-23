@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YouTube Thumbnail Extractor</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: #f5f5f5;
+      color: #111;
+      line-height: 1.6;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 32px;
+      background: #fff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    }
+
+    nav a {
+      margin-left: 20px;
+      text-decoration: none;
+      color: #333;
+      font-size: 14px;
+    }
+
+    .hero {
+      text-align: center;
+      padding: 80px 20px 40px;
+    }
+
+    .hero h2 {
+      font-size: 36px;
+      margin-bottom: 10px;
+    }
+
+    .hero p {
+      color: #555;
+      margin-bottom: 20px;
+    }
+
+    .tool {
+      max-width: 600px;
+      margin: 0 auto 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    input {
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #ddd;
+      font-size: 14px;
+    }
+
+    .btn {
+      padding: 12px;
+      border-radius: 10px;
+      background: #111;
+      color: #fff;
+      border: none;
+      cursor: pointer;
+    }
+
+    .result {
+      padding: 12px;
+      border-radius: 10px;
+      background: #fff;
+      border: 1px solid #eee;
+      font-size: 14px;
+      word-break: break-all;
+    }
+
+    footer {
+      text-align: center;
+      padding: 20px;
+      font-size: 13px;
+      color: #777;
+    }
+  </style>
+</head>
+<body>
+
+  <section class="hero">
+    <h2>YouTube Thumbnail Extractor</h2>
+    <p>Paste any YouTube link. Works with playlists, timestamps, and short links.</p>
+  </section>
+
+  <div class="tool">
+    <input id="urlInput" type="text" placeholder="Paste YouTube URL here..." />
+    <button class="btn" onclick="extractId()">Extract ID</button>
+    <div id="output" class="result">Video ID will appear here
+	</div>
+	
+  <script>
+    function getYouTubeId(url) {
+      try {
+        const parsed = new URL(url);
+        // Short links
+        if (parsed.hostname.includes("youtu.be")) {
+          return parsed.pathname.split("/")[1] || null;
+        }
+        // Standard links
+        return parsed.searchParams.get("v");
+      } catch {
+        return null;
+      }
+    }
+    function extractId() {
+      const input = document.getElementById("urlInput").value.trim();
+      const output = document.getElementById("output");
+
+      const id = getYouTubeId(input);
+
+      if (id) {
+        output.textContent = "Video ID: " + id;
+      } else {
+        output.textContent = "Invalid or unsupported YouTube URL";
+      }
+    }
+	
+	function extractId() {
+  const input = document.getElementById("urlInput").value.trim();
+  const output = document.getElementById("output");
+
+  const id = getYouTubeId(input);
+
+  if (id) {
+    const thumbnail = `https://img.youtube.com/vi/${id}/maxresdefault.jpg`;
+
+    output.innerHTML = `
+      Video ID: ${id}<br><br>
+      Thumbnail:<br>
+      <img src="${thumbnail}" alt="Thumbnail" style="max-width:100%; border-radius:10px; margin-top:10px;">
+    `;
+  } else {
+    output.textContent = "Invalid or unsupported YouTube URL";
+  }
+}
+  </script>
+</body>
+</html>
