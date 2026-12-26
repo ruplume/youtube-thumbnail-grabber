@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YouTube Thumbnail Extractor</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: #f5f5f5;
+      color: #111;
+      line-height: 1.6;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 32px;
+      background: #FFF;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    }
+
+    nav a {
+      margin-left: 20px;
+      text-decoration: none;
+      color: #333;
+      font-size: 14px;
+    }
+
+    .hero {
+      text-align: center;
+      padding: 80px 20px 40px;
+    }
+
+    .hero h2 {
+      font-size: 36px;
+      margin-bottom: 10px;
+    }
+
+    .hero p {
+      color: #555;
+      margin-bottom: 20px;
+    }
+
+    .tool {
+      max-width: 600px;
+      margin: 0 auto 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    input {
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #ddd;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input:focus {
+      border-color: #6d4aff;
+    }
+
+    .btn {
+      padding: 12px;
+      border-radius: 10px;
+      background: #111;
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      font-size: 14px;
+      transition: opacity 0.2s;
+    }
+
+    .btn:hover {
+      opacity: 0.85;
+    }
+
+    .btn-secondary {
+      background: #444;
+    }
+
+    .btn-small {
+      padding: 8px 12px;
+      font-size: 12px;
+    }
+
+    .quality-select {
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #ddd;
+      font-size: 14px;
+      background: #fff;
+      cursor: pointer;
+    }
+
+    .result {
+      padding: 16px;
+      border-radius: 10px;
+      background: #fff;
+      border: 1px solid #eee;
+      font-size: 14px;
+      word-break: break-all;
+      min-height: 80px;
+    }
+
+    .result img {
+      max-width: 100%;
+      border-radius: 10px;
+      margin-top: 12px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .copy-btn {
+      background: transparent;
+      border: 1px solid #ddd;
+      color: #333;
+      padding: 8px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .copy-btn:hover {
+      background: #f0f0f0;
+    }
+
+    .status {
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      margin-top: 8px;
+      display: none;
+    }
+
+    .status.success {
+      display: inline-block;
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .status.error {
+      display: inline-block;
+      background: #f8d7da;
+      color: #721c24;
+    }
+
+    .loader {
+      display: none;
+      width: 20px;
+      height: 20px;
+      border: 2px solid #f3f3f3;
+      border-top: 2px solid #6d4ff;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 10px auto;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    footer {
+      text-align: center;
+      padding: 20px;
+      font-size: 13px;
+      color: #777;
+    }
+
+    .info-note {
+      font-size: 12px;
+      color: #888;
+      margin-top: 8px;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div style="font-weight: bold;">YouTube Thumbnail Grabber</div>
+    <nav>
+      <a href="#" onclick="clearAll()">Reset</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <h2>YouTube Thumbnail Grabber</h2>
+    <p>Paste YouTube links. Works with playlists, timestamps, shorts, and almost all URL formats.</p>
+  </section>
+
+  <div class="tool">
+    <input id="urlInput" type="text" placeholder="Paste YouTube URL here..." />
+    
+    <label for="qualitySelect" style="font-size: 14px; color: #555;">Thumbnail Quality:</label>
+    <select id="qualitySelect" class="quality-select">
+      <option value="maxresdefault">Maximum Resolution (1280x720)</option>
+      <option value="sddefault">Standard Def (640x480)</option>
+      <option value="hqdefault">High Quality (480x360)</option>
+      <option value="mqdefault">Medium Quality (320x180)</option>
+    </select>
+
+    <button class="btn" id="extractBtn" onclick="extractThumbnail()">Extract Thumbnail</button>
+    <div class="loader" id="loader"></div>
+    <div id="statusMsg" class="status"></div>
+    
+    <div id="output" class="result">
+      Paste a YouTube URL above and click "Extract Thumbnail" to get started.
+    </div>
+  </div>
+
+  <footer>
+    <p>Everything runs in your browser, go ahead and ask your nerdy friend if this works and isn't malware.</p>
+  </footer>
+
+  <script>
+    // YouTube ID extraction supporting multiple URL formats
+    function getYouTubeId(url) {
+      try {
+        const parsed = new URL(url);
+        const hostname = parsed.hostname.toLowerCase();
+        
+        // Short links: youtu.be/<videoID>
+        if (hostname.includes("youtu.be")) {
+          return parsed.pathname.split("/")[1]?.split("?")[0] || null;
+        }
+        
+        // Standard watch URLs: youtube.com/watch?v=<videoID>
+        if (hostname.includes("youtube.com") || hostname.includes("www.youtube.com")) {
+          // Extract from main video parameter
+          let id = parsed.searchParams.get("v");
+          
+          // For share/embed URLs that pass v param in pathname
+          if (!id && parsed.pathname.includes("/embed/")) {
+            id = parsed.pathname.split("/embed/")[1]?.split(/[/?]/)[0];
+          } else if (!id && parsed.pathname.includes("/shorts/")) {
+            // Shorts URLs: youtube.com/shorts/<videoID>
+            id = parsed.pathname.split("/shorts/")[1]?.split(/[/?]/)[0];
+          } else if (!id && parsed.pathname.includes("/live/")) {
+            // Live stream URLs
+            id = parsed.pathname.split("/live/")[1]?.split(/[/?]/)[0];
+          }
+          
+          return id;
+        }
+        
+        // Mobile domain support
+        if (hostname.includes("m.youtube.com")) {
+          return parsed.searchParams.get("v");
+        }
+        
+        return null;
+      } catch {
+        return null;
+      }
+    }
+
+    // Construct thumbnail URL with quality fallback
+    function getThumbnailUrl(videoId, quality = 'maxresdefault') {
+      return `https://img.youtube.com/vi/${videoId}/${quality}.jpg`;
+    }
+
+    // Test if thumbnail exists
+    async function testThumbnailExists(url) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve(true);
+        img.onerror = () => resolve(false);
+        img.src = url;
+      });
+    }
+
+    // Copy to clipboard helper
+    async function copyToClipboard(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showStatus('Copied to clipboard!', 'success');
+      } catch {
+        // Fallback for older browsers
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        showStatus('Copied to clipboard!', 'success');
+      }
+    }
+
+    // Show status message
+    function showStatus(message, type = 'error') {
+      const statusEl = document.getElementById('statusMsg');
+      statusEl.textContent = message;
+      statusEl.className = `status ${type}`;
+      
+      // Auto-hide after 3 seconds
+      setTimeout(() => {
+        statusEl.className = 'status';
+      }, 3000);
+    }
+
+    // Main extraction function
+    async function extractThumbnail() {
+      const input = document.getElementById('urlInput').value.trim();
+      const output = document.getElementById('output');
+      const loader = document.getElementById('loader');
+      const btn = document.getElementById('extractBtn');
+      const quality = document.getElementById('qualitySelect').value;
+
+      // Clear previous state
+      output.innerHTML = '';
+      loader.style.display = 'block';
+      btn.disabled = true;
+      btn.style.opacity = '0.6';
+      showStatus('', 'success');
+
+      // Validate URL
+      if (!input) {
+        loader.style.display = 'none';
+        btn.disabled = false;
+        btn.style.opacity = '1';
+        output.innerHTML = '<span style="color: #dc3545;">⚠️ Please enter a YouTube URL first.</span>';
+        showStatus('No URL provided', 'error');
+        return;
+      }
+
+      // Extract video ID
+      const id = getYouTubeId(input);
+      
+      if (!id) {
+        loader.style.display = 'none';
+        btn.disabled = false;
+        btn.style.opacity = '1';
+        output.innerHTML = '<span style="color: #dc3545;">⚠️ Invalid or unsupported YouTube URL. Supported formats:<br>- youtube.com/watch?v=...<br>- youtu.be/...<br>- youtube.com/shorts/...<br>- m.youtube.com/...</span>';
+        showStatus('Invalid URL format', 'error');
+        return;
+      }
+
+      // Build thumbnail URL
+      const thumbnailUrl = getThumbnailUrl(id, quality);
+      
+      // Display result with actions
+      output.innerHTML = `
+        <strong>✓ Video Found!</strong><br><br>
+        <strong>Video ID:</strong> <code>${escapeHtml(id)}</code>
+        <div class="actions">
+          <button class="copy-btn" onclick="copyToClipboard('${escapeHtml(id)}')">Copy ID</button>
+          <button class="copy-btn" onclick="copyToClipboard('${escapeHtml(thumbnailUrl)}')">Copy Thumbnail URL</button>
+          <button class="copy-btn" onclick="downloadThumbnail('${escapeHtml(thumbnailUrl)}', '${escapeHtml(id)}.jpg')">Download</button>
+          <button class="copy-btn btn-secondary" onclick="window.open('https://youtube.com/watch?v=${escapeHtml(id)}', '_blank')">Watch on YouTube</button>
+        </div>
+        <hr style="margin: 15px 0; border: none; border-top: 1px solid #eee;">
+        <strong>Thumbnail Preview (${quality}):</strong>
+        <img src="${thumbnailUrl}" alt="YouTube Thumbnail" id="thumbPreview">
+        <p class="info-note">Note: Some videos may not have thumbnails in the selected quality. If preview fails, try a different quality option.</p>
+      `;
+
+      // Test thumbnail availability and offer quality fallback
+      const exists = await testThumbnailExists(thumbnailUrl);
+      if (!exists) {
+        showStatus(`Max res unavailable, trying HQ...`, 'success');
+        // Attempt fallback
+        const hqUrl = getThumbnailUrl(id, 'hqdefault');
+        const hqExists = await testThumbnailExists(hqUrl);
+        if (hqExists) {
+          document.getElementById('thumbPreview').src = hqUrl;
+          showStatus(`High Quality loaded (Max Res unavailable)`, 'success');
+        } else {
+          showStatus(`This video may not have a thumbnail available`, 'error');
+        }
+      }
+
+      // Reset UI state
+      loader.style.display = 'none';
+      btn.disabled = false;
+      btn.style.opacity = '1';
+    }
+
+    // Escape HTML to prevent XSS
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Download thumbnail using fetch to bypass CORS
+    async function downloadThumbnail(url, filename) {
+      try {
+        const response = await fetch(url);
+        const blob = await response.blob();
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(link.href);
+        showStatus('Download started!', 'success');
+      } catch (error) {
+        // Fallback: open in new tab
+        window.open(url, '_blank');
+        showStatus('Opened in new tab (download may be restricted)', 'error');
+      }
+    }
+
+    // Clear all fields
+    function clearAll() {
+      document.getElementById('urlInput').value = '';
+      document.getElementById('output').innerHTML = 'Paste a YouTube URL above and click "Extract Thumbnail" to get started.';
+      document.getElementById('statusMsg').className = 'status';
+      document.getElementById('statusMsg').textContent = '';
+    }
+
+    // Allow Enter key to trigger extraction
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('urlInput').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+          extractThumbnail();
+        }
+      });
+    });
+  </script>
+</body>
+</html>
